@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام استبيانات معهد المستقبل - السجل السحابي الموحد</title>
+    <style>
+        :root { --p: #003366; --bg: #f4f7f6; }
+        body { font-family: 'Times New Roman', serif; background: var(--bg); margin: 0; padding: 10px; direction: rtl; }
+        .paper { background: white; width: 100%; max-width: 850px; margin: auto; padding: 25px; border: 1px solid #000; box-sizing: border-box; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+        .logo-section { text-align: right; font-size: 13px; font-weight: bold; }
+        .logo-img { width: 65px; display: block; margin: 0 auto 5px; }
+        .eng-header { text-align: left; font-size: 12px; font-weight: bold; }
+        .main-title { text-align: center; text-decoration: underline; font-size: 19px; margin: 10px 0; font-weight: bold; }
+        .section-box { border: 2px solid #000; padding: 5px 15px; background: #eee; font-weight: bold; margin: 10px 0; font-size: 15px; text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin: 10px 0; background: white; }
+        th, td { border: 1px solid #000; padding: 8px; text-align: center; font-size: 13px; }
+        .t-right { text-align: right; padding-right: 10px; line-height: 1.4; }
+        input[type="text"], input[type="date"] { border: none; border-bottom: 1px dashed #000; outline: none; padding: 2px; font-family: inherit; font-size: 14px; background: transparent; }
+        .btn-save { background: var(--p); color: white; border: 1px solid #000; padding: 12px; cursor: pointer; width: 100%; font-weight: bold; margin-top: 15px; font-size: 16px; }
+        .fake-btn { background: var(--p); color: white; padding: 8px 20px; border-radius: 5px; cursor: pointer; display: inline-block; margin-top: 15px; font-weight: bold; }
+        #archive-view, #stats-view { position: fixed; top: 0; left: -100%; width: 100%; height: 100%; background: #f0f0f0; z-index: 3000; transition: 0.4s; overflow-y: auto; padding: 20px; box-sizing: border-box; }
+        .show { left: 0 !important; }
+        .stat-card { border: 2px solid var(--p); border-radius: 20px; padding: 15px; margin-bottom: 15px; background: white; }
+        #admin-panel { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #000; color: #0f0; padding: 25px; z-index: 5000; border: 2px solid #0f0; border-radius: 10px; text-align: center; }
+        .archived-table-wrapper { background: white; border: 2px solid #000; padding: 20px; margin-bottom: 30px; }
+        #loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); display: none; justify-content: center; align-items: center; z-index: 9999; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="loader">جاري حفظ البيانات في السحابة... ⏳</div>
+
+<div class="paper" id="main-form">
+    <div class="header">
+        <div class="logo-section">وزارة التعليم العالي<br>معهد المستقبل العالي<br>للهندسة والتكنولوجيا بالمنصورة</div>
+        <div><img src="https://future-mansoura.com/images/logo.png" class="logo-img"></div>
+        <div class="eng-header">Ministry of Higher Education<br>Higher Future Institute of<br>Engineering and Technology</div>
+    </div>
+
+    <div class="main-title">استبيان تحديد احتياجات المجتمع من المعهد</div>
+
+    <div style="font-size: 13px; line-height: 1.6; margin-bottom: 10px;">
+        <b>الفئة المستهدفة:</b> (أعضاء هيئة التدريس، الهيئة المعاونة، الطلاب، الخريجين، الأطراف المستفيدة)<br>
+        <b>الهدف من الاستبيان:</b> قياس احتياجات المجتمع من الخدمات التي يمكن أن يقدمها المعهد.
+    </div>
+
+    <div class="section-box">القسم الأول: البيانات الشخصية</div>
+    <div style="line-height: 2.2; font-size: 14px;">
+        <b>الفئة:</b> 
+        <label><input type="radio" name="cat" value="عضو هيئة تدريس"> هيئة تدريس</label> | 
+        <label><input type="radio" name="cat" value="طالب"> طالب</label> | 
+        <label><input type="radio" name="cat" value="خريج"> خريج</label> | 
+        <label><input type="radio" name="cat" value="طرف مجتمعي"> طرف مجتمعي</label>
+        <br>
+        <b>تاريخ تعبئة الاستبيان:</b> <input type="date" id="date-in"> 📅
+        <br>
+        <b>التخصص:</b> <input type="text" id="spec-in" style="width: 70%;">
+        <br>
+        <b>الاسم:</b> <input type="text" id="name-in" style="width: 75%;">
+    </div>
+
+    <table>
+        <thead>
+            <tr><th>م</th><th>البند</th><th>1</th><th>2</th><th>3</th></tr>
+        </thead>
+        <tbody id="survey-items-body"></tbody>
+    </table>
+
+    <button class="btn-save" onclick="saveToCloud()">حفظ وإرسال للسجل الموحد 💾</button>
+
+    <div style="text-align: center;">
+        <div class="fake-btn" onclick="handleSecretClicks()">العدد المرجعي: <b id="display-num">...</b></div>
+        <p onclick="openArchiveWithPass()" style="cursor:pointer; color:#999; font-size:11px; margin-top:10px;">دخول المسؤول (فتح السجلات المجمعة) 📂</p>
+    </div>
+</div>
+
+<div id="admin-panel">
+    <h3>إعدادات السحابة</h3>
+    الرقم الحقيقي: <input type="number" id="real-val-input" style="width:60px;"><br><br>
+    العدد الوهمي: <input type="number" id="fake-val-input" style="width:60px;"><br><br>
+    <button onclick="updateSettings()">تحديث السحابة ✅</button>
+</div>
+
+<div id="archive-view">
+    <div style="background: white; padding: 15px; position: sticky; top: 0; z-index: 100; border-bottom: 2px solid var(--p); display: flex; justify-content: space-between;">
+        <button onclick="this.parentElement.parentElement.classList.remove('show')">⬅️ إغلاق</button>
+        <h2 style="margin:0; font-size:18px;">السجلات المجمعة من كل الأجهزة</h2>
+        <button onclick="showStats()" style="background:green; color:white; border:none; padding:5px 10px;">التحليلات 📊</button>
+    </div>
+    <div id="archive-content" style="padding:20px;"></div>
+</div>
+
+<div id="stats-view">
+    <button onclick="this.parentElement.classList.remove('show')">⬅️ رجوع</button>
+    <h2 style="text-align:center;">إحصائيات الاستبيان</h2>
+    <div class="stat-card" style="text-align:center; background:#e3f2fd;">
+        <div style="font-size:35px; font-weight:bold; color:#1976d2;"><span id="calc-pct">0</span>%</div>
+        <p>عدد المسجلين حالياً: <b id="stat-count">0</b></p>
+    </div>
+    <div id="stats-render-area"></div>
+</div>
+
+<script>
+    // ✅ تم وضع رابطك هنا بنجاح
+    const DB_URL = "https://futuresurvey-6a2e6-default-rtdb.firebaseio.com/"; 
+
+    const items = [
+        "دورات تدريبية ينميها المعهد بصفة دورية لزيادة الكفاءة والفاعلية لخريجي المعهد",
+        "لقاءات دورية يعقدها المعهد مع ممثلي القطاعات الحكومية والخاصة",
+        "رفع الوعي بأهمية المشاركة المجتمعية (زيارة المستشفيات ودور الأيتام)",
+        "تنفيذ أنشطة لرفع الوعي البيئي بين قطاعات المجتمع المختلفة",
+        "المشاركة في القوافل الطبية والخيرية لقرى محافظة الدقهلية",
+        "تنفيذ أنشطة للتوعية بمخاطر التدخين والإدمان",
+        "رفع الوعي بأهمية حملات التبرع بالدم",
+        "ندوات تثقيفية عن مجال السلامة والصحة المهنية وكيفية إدارة الأزمات والكوارث"
+    ];
+
+    let cloudDB = {};
+    let config = { fake: 100, real: 400 };
+
+    async function loadAllData() {
+        try {
+            const res = await fetch(`${DB_URL}/.json`);
+            const data = await res.json();
+            if(data) {
+                cloudDB = data.surveys || {};
+                config = data.config || config;
+                document.getElementById('display-num').innerText = config.fake;
+            }
+        } catch(e) { console.log("تحميل البيانات فشل"); }
+    }
+    loadAllData();
+
+    const tbody = document.getElementById('survey-items-body');
+    items.forEach((txt, i) => {
+        tbody.innerHTML += `<tr><td>${i+1}</td><td class="t-right">${txt}</td>
+        <td><input type="radio" name="q${i}" value="1"></td>
+        <td><input type="radio" name="q${i}" value="2"></td>
+        <td><input type="radio" name="q${i}" value="3"></td></tr>`;
+    });
+    document.getElementById('date-in').value = new Date().toISOString().split('T')[0];
+
+    async function saveToCloud() {
+        const name = document.getElementById('name-in').value;
+        const spec = document.getElementById('spec-in').value;
+        const date = document.getElementById('date-in').value;
+        const cat = document.querySelector('input[name="cat"]:checked')?.value;
+
+        if(!name || !spec || !cat || !date) return alert("يرجى ملء كافة البيانات الشخصية والتاريخ!");
+
+        let resValues = [];
+        for(let i=0; i<8; i++) {
+            let v = document.querySelector(`input[name="q${i}"]:checked`)?.value;
+            if(!v) return alert(`يرجى تقييم البند رقم ${i+1}`);
+            resValues.push(v);
+        }
+
+        document.getElementById('loader').style.display = 'flex';
+        const entry = { name, spec, cat, date, responses: resValues, ts: Date.now() };
+
+        await fetch(`${DB_URL}/surveys.json`, { method: 'POST', body: JSON.stringify(entry) });
+        alert("تم الحفظ في السجل السحابي الموحد بنجاح! ✅");
+        location.reload();
+    }
+
+    function openArchiveWithPass() {
+        if(prompt("كلمة السر الموحدة:") === "1462005") {
+            document.getElementById('archive-view').classList.add('show');
+            renderArchive();
+        }
+    }
+
+    function renderArchive() {
+        const cont = document.getElementById('archive-content'); cont.innerHTML = '';
+        const entries = Object.values(cloudDB).sort((a,b) => b.ts - a.ts);
+        entries.forEach((item, idx) => {
+            cont.innerHTML += `
+                <div class="archived-table-wrapper">
+                    <div style="background:#eee; padding:10px; border-bottom:1px solid #000;">
+                        <b>سجل #${entries.length - idx}: ${item.name}</b> | التاريخ المسجل: ${item.date}
+                    </div>
+                    <table>
+                        <thead><tr><th>م</th><th>1</th><th>2</th><th>3</th></tr></thead>
+                        <tbody>
+                            ${item.responses.map((v, i) => `<tr><td>${i+1}</td><td>${v=='1'?'✅':''}</td><td>${v=='2'?'✅':''}</td><td>${v=='3'?'✅':''}</td></tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>`;
+        });
+    }
+
+    function showStats() {
+        document.getElementById('stats-view').classList.add('show');
+        const entries = Object.values(cloudDB);
+        const count = entries.length;
+        document.getElementById('calc-pct').innerText = ((count / config.real) * 100).toFixed(1);
+        document.getElementById('stat-count').innerText = count;
+    }
+
+    let clks = 0;
+    function handleSecretClicks() {
+        clks++; if(clks >= 3) { document.getElementById('admin-panel').style.display = 'block'; clks=0; }
+        setTimeout(() => clks = 0, 1000);
+    }
+
+    async function updateSettings() {
+        const newC = { real: document.getElementById('real-val-input').value, fake: document.getElementById('fake-val-input').value };
+        await fetch(`${DB_URL}/config.json`, { method: 'PUT', body: JSON.stringify(newC) });
+        location.reload();
+    }
+</script>
+</body>
+</html>
+
